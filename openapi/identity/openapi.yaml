@@ -665,11 +665,16 @@ components:
         name:
           allOf:
             - $ref: '#/components/schemas/Name'
-          description: Present unless the principal is erased.
+          description: >-
+            Present unless the principal is erased, or is a disabled principal that Identity
+            recorded after a restore because it was registered after the restore point, whose name
+            Identity never learned (Identity ADR 0008).
         address:
           allOf:
             - $ref: '#/components/schemas/Address'
-          description: Present unless the principal is erased. Always verified.
+          description: >-
+            Present unless the principal is erased, or is a disabled principal that Identity
+            recorded after a restore, as for `name`. Always verified.
     PrincipalLookupResult:
       type: object
       description: Each requested identifier appears exactly once, in `principals` or in `unknown`.
