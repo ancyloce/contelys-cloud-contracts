@@ -1,0 +1,53 @@
+# The contracts' pipeline (repository layout standard, Independence rule 4). Every run checks the
+# contracts inside the parent repository, with its submodules and the contracts' submodule at the
+# commit under test. A push to main runs lint and breaking. A pull request also runs the
+# contract-test target of every deployable that has one, against the contracts under test.
+name: pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      # Every repository is public, so the checkout needs no credential. The full depth reaches the
+      # submodules with their history and tags: breaking compares the contracts with the previous
+      # release, the highest version tag that the commit contains, and refuses a shallow clone.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/contelys-cloud
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: false
+      - name: The contracts at the commit under test
+        run: |
+          git -C contracts fetch --tags origin "$GITHUB_SHA"
+          git -C contracts checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      # Go for lint, breaking and the deployables' contract tests, as in the parent repository's CI:
+      # at least the version that every go.mod declares. The contracts' own module has no go.sum.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27"
+          cache-dependency-path: "**/go.sum"
+      - name: Checks
+        env:
+          NX_NO_CLOUD: "true"
+        run: |
+          npm ci
+          npx nx run contracts:lint
+          npx nx run contracts:breaking
+      # Nx first runs the targets that a contract-test depends on, such as Identity's image.
+      - name: Contract tests of the deployables
+        if: github.event_name == 'pull_request'
+        env:
+          NX_NO_CLOUD: "true"
+        run: npx nx run-many --targets=contract-test
