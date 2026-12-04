@@ -334,7 +334,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/IdentityProblem'
         '403':
-          description: '`cross_site_request`: the `Origin` is not the application origin, or an unsafe method carries no `Origin`. `principal_not_active`: the principal is disabled or erased.'
+          description: '`cross_site_request`: the `Origin` is not the application origin, or an unsafe method carries no `Origin`. `principal_not_active`: the principal is disabled or erased. `operation_not_permitted`: the caller does not present the certificate of Edge, the only caller of this operation.'
           content:
             application/problem+json:
               schema:
@@ -699,7 +699,7 @@ components:
     Ed25519Key:
       type: object
       description: A public Ed25519 key in the form of RFC 8037, which go-jose and the Node library `jose` read.
-      required: [kty, crv, x, kid, use, alg]
+      required: [kty, crv, x, kid, use, alg, token_type]
       properties:
         kty:
           type: string
@@ -720,3 +720,7 @@ components:
         alg:
           type: string
           enum: [EdDSA]
+        token_type:
+          type: string
+          enum: [internal+jwt, workload+jwt]
+          description: The `typ` of the tokens that the key verifies. A recipient accepts the key for no other kind of token (ADR 0052).
